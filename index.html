@@ -183,7 +183,7 @@ let S=Object.assign({},DEF);
 try{const v=JSON.parse(localStorage.getItem('adv2-state')||'null');if(v)S=Object.assign(S,v)}catch(e){}
 if(S.vfix!==2){delete S.voice;delete S.rate;delete S.pitch;S.vfix=2;try{localStorage.setItem('adv2-state',JSON.stringify(S))}catch(e){}}
 const save=()=>{try{localStorage.setItem('adv2-state',JSON.stringify(S))}catch(e){}if(typeof syncSoon=='function')syncSoon()};
-const SYNC_API=/vercel\.app$/.test(location.hostname)?'/api/progress':'https://learning-adventures-ry-773b.vercel.app/api/progress';
+const SYNC_API=/vercel\.app$/.test(location.hostname)?'/api/progress':'https://learning-adventures-drab.vercel.app/api/progress';
 let syncT=null,syncMsg='';
 async function famKey(){if(!S.fam)return null;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('learning-adventures:'+S.fam.trim().toLowerCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function mergeIn(r){if(!r||typeof r!='object')return false;let ch=false;const b=r.best||{};for(const k in b){if(typeof b[k]=='number'&&b[k]>(S.best[k]||0)){S.best[k]=b[k];ch=true}}
