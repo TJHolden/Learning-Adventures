@@ -182,6 +182,7 @@ const DEF={name:'Harper',best:{},stickers:0,brk:20,sound:true};
 let S=Object.assign({},DEF);
 try{const v=JSON.parse(localStorage.getItem('adv2-state')||'null');if(v)S=Object.assign(S,v)}catch(e){}
 if(S.vfix!==2){delete S.voice;delete S.rate;delete S.pitch;S.vfix=2;try{localStorage.setItem('adv2-state',JSON.stringify(S))}catch(e){}}
+if(S.fam===undefined)S.fam='harper-holden-home';
 const save=()=>{try{localStorage.setItem('adv2-state',JSON.stringify(S))}catch(e){}if(typeof syncSoon=='function')syncSoon()};
 const SYNC_API=/vercel\.app$/.test(location.hostname)?'/api/progress':'https://learning-adventures-drab.vercel.app/api/progress';
 let syncT=null,syncMsg='';
