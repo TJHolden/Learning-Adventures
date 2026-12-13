@@ -34,7 +34,7 @@ main{max-width:960px;margin:0 auto;padding:4px 12px 40px}
 </style>
 <header>
 <button class="ib" id="back" aria-label="Back" hidden><i class="ti ti-arrow-left" aria-hidden="true"></i></button>
-<h1 id="ttl">Learning adventure</h1>
+<h1 id="ttl">Learning Adventures</h1>
 <button class="pill" id="stk" aria-label="Sticker book"><svg viewBox="0 0 100 100" aria-hidden="true"><rect x="10" y="12" width="80" height="76" rx="12" fill="#e8467c"/><path d="M50 26l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2z" fill="#fff"/></svg><span id="stkn">0</span></button>
 <div class="pill" aria-live="polite"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 5l13 30 32 3-24 21 7 32-28-17-28 17 7-32L5 38l32-3z" fill="#f5b700"/></svg><span id="sc">0</span></div>
 </header>
@@ -674,7 +674,7 @@ app.querySelectorAll('.vh').forEach(b=>b.onclick=()=>{const v=list[+b.dataset.i]
 app.querySelectorAll('.vu').forEach(b=>b.onclick=()=>{const v=list[+b.dataset.i];S.voice=v.name;voice=v;save();say('Okay! This is my new voice.');voicePage()});
 $('#vreset').onclick=()=>{delete S.voice;save();pickVoice();say('Okay! I am back to my usual voice.');voicePage()}}
 const MEDAL=`<svg viewBox="0 0 100 100" width="40" height="40" aria-hidden="true"><path d="M30 4h14l8 30H38zM70 4H56l-8 30h14z" fill="#e53935"/><circle cx="50" cy="62" r="30" fill="#fdd835" stroke="#c99700" stroke-width="4"/><path d="M50 44l6 12 13 2-10 9 3 13-12-7-12 7 3-13-10-9 13-2z" fill="#fff59d"/></svg>`;
-function home(){scrollTo(0,0);view='home';playing=false;hush();$('#back').hidden=true;$('#ttl').textContent='Learning adventure';hdr();
+function home(){scrollTo(0,0);view='home';playing=false;hush();$('#back').hidden=true;$('#ttl').textContent='Learning Adventures';hdr();
 const was=S.skin;const cards=SKINS.map(([k,t])=>{const d=doneIn(k),T=TOT(),bud=BUD[k];return`<button class="wcard" data-k="${k}" aria-label="${t} with ${bud.full}"><div class="wsc">${SCENE[k].replace('class="bg"','class="bg" style="position:absolute;inset:0;width:100%;height:100%"')}<div class="wbud">${(BUDSVG[k]||OWLBASE).replace('class="owl"','')}</div>${d>=T?`<div class="wmed">${MEDAL}</div>`:''}</div><div class="wtx"><b>${t}</b><small>with ${esc(bud.full)}</small><div class="prog" style="height:10px;margin-top:6px"><i style="width:${Math.round(d/T*100)}%"></i></div></div></button>`}).join('');
 const badges=SKINS.filter(([k])=>doneIn(k)>=TOT()).length;
 app.innerHTML=`<h2 style="margin:4px 0 12px;font-size:26px;line-height:1.15;font-weight:600;text-align:center">Where do you want to go today?</h2><div class="wgrid">${cards}</div>
