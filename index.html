@@ -182,7 +182,15 @@ const DEF={name:'Harper',best:{},stickers:0,brk:20,sound:true};
 let S=Object.assign({},DEF);
 try{const v=JSON.parse(localStorage.getItem('adv2-state')||'null');if(v)S=Object.assign(S,v)}catch(e){}
 if(S.vfix!==2){delete S.voice;delete S.rate;delete S.pitch;S.vfix=2;try{localStorage.setItem('adv2-state',JSON.stringify(S))}catch(e){}}
-const save=()=>{try{localStorage.setItem('adv2-state',JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem('adv2-state',JSON.stringify(S))}catch(e){}if(typeof syncSoon=='function')syncSoon()};
+const SYNC_API=/vercel\.app$/.test(location.hostname)?'/api/progress':'https://learning-adventures-ry-773b.vercel.app/api/progress';
+let syncT=null,syncMsg='';
+async function famKey(){if(!S.fam)return null;const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('learning-adventures:'+S.fam.trim().toLowerCase()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function mergeIn(r){if(!r||typeof r!='object')return false;let ch=false;const b=r.best||{};for(const k in b){if(typeof b[k]=='number'&&b[k]>(S.best[k]||0)){S.best[k]=b[k];ch=true}}
+if((r.stickers||0)>S.stickers){S.stickers=r.stickers;ch=true}if(r.wear&&!S.wear){S.wear=r.wear;ch=true}if(Array.isArray(r.seen))S.seen=[...new Set([...(S.seen||[]),...r.seen])];if(r.name&&!S.nameSet){S.name=r.name}return ch}
+async function syncPull(){try{const k=await famKey();if(!k)return;const r=await(await fetch(SYNC_API+'?k='+k,{cache:'no-store'})).json();const ch=mergeIn(r);try{localStorage.setItem('adv2-state',JSON.stringify(S))}catch(e){}syncMsg='Synced '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});if(ch&&typeof hdr=='function'){hdr();if(view=='home')home()}}catch(e){syncMsg="Couldn't reach the sync service. Progress is still saved on this device."}}
+async function syncPush(){try{const k=await famKey();if(!k)return;await fetch(SYNC_API+'?k='+k,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({best:S.best,stickers:S.stickers,wear:S.wear||null,seen:S.seen||[],name:S.name,at:Date.now()})});syncMsg='Synced '+new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}catch(e){syncMsg="Couldn't reach the sync service. Progress is still saved on this device."}}
+function syncSoon(){if(!S.fam)return;clearTimeout(syncT);syncT=setTimeout(async()=>{await syncPull();syncPush()},1500)}
 
 let voice=null;
 const vScore=v=>{const n=v.name;let s=0;if(/premium/i.test(n))s+=60;if(/enhanced/i.test(n))s+=50;if(/natural|neural|online/i.test(n))s+=45;if(/ava|zoe|allison|susan|nicky|evan|samantha|jenny|aria|serena|karen|moira|tessa/i.test(n))s+=15;if(/google/i.test(n))s+=12;if(/en-US/i.test(v.lang))s+=8;if(/compact|novelty|whisper|bad news|bells|boing|bubbles|cellos|zarvox|trinoids|albert|jester|organ|superstar|wobble|grandma|grandpa|rocko|shelley|eddy|flo|reed|sandy/i.test(n))s-=100;return s};
@@ -722,6 +730,7 @@ function parentCorner(){scrollTo(0,0);view='parent';playing=false;hush();$('#bac
 const rows=W.map(w=>`<p><b>${w.name}:</b> ${w.L.filter((l,i)=>S.best[key(w,i)]).length} of ${w.L.length} levels done</p>`).join('');
 app.innerHTML=`<div class="form">
 <label>Child's name (used in greetings, spelling and tracing)<input id="pn" maxlength="12" value="${esc(S.name)}"></label>
+<div style="border:2px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:8px"><b style="font-size:19px">Sync between devices</b><p>Type the same family code on each phone or tablet, and her stars, levels, stickers and outfits follow her. Pick something only your family knows, like a short phrase.</p><input id="pf" placeholder="Family code" maxlength="60" value="${esc(S.fam||'')}" autocomplete="off"><p id="psync" style="font-size:15px">${S.fam?esc(syncMsg||'Sync is on.'):'Sync is off.'}</p><div class="btns" style="justify-content:flex-start"><button class="btn alt" id="pfs">Sync now</button></div></div>
 <label>Break reminder<select id="pb">${[[0,'Off'],[10,'Every 10 minutes'],[15,'Every 15 minutes'],[20,'Every 20 minutes'],[30,'Every 30 minutes']].map(([v,t])=>`<option value="${v}" ${S.brk==v?'selected':''}>${t}</option>`).join('')}</select></label>
 <label>Hoot's voice (best voices are listed first)<select id="pv">${VOICES.length?VOICES.map(v=>`<option value="${esc(v.name)}" ${voice&&voice.name==v.name?'selected':''}>${esc(v.name)}</option>`).join(''):'<option value="">Phone default</option>'}</select></label>
 <label>Talking speed<select id="pr">${[[.78,'Slower'],[.88,'Normal'],[1,'Faster']].map(([v,t])=>`<option value="${v}" ${(S.rate||.88)==v?'selected':''}>${t}</option>`).join('')}</select></label>
@@ -740,11 +749,13 @@ $('#pt').onclick=()=>{readV();const was=S.sound;S.sound=true;say(`Hi ${$('#pn').
 $('#pck').onclick=()=>{const was=S.sound;S.sound=true;sfx('ok');let info=[];const has='speechSynthesis' in window;info.push(has?'Voice reading: available':'Voice reading: NOT available here');try{info.push('Voices found: '+speechSynthesis.getVoices().length)}catch(e){info.push('Voices: error')}info.push('Beep sound: '+(ac?ac.state:'not started'));
 let heard=false;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Sound check. Can you hear Hoot?');u.lang='en-US';u.onstart=()=>{heard=true};u.onerror=e=>{$('#pdiag').textContent+=' · Voice error: '+e.error};speechSynthesis.speak(u)}catch(e){info.push('Voice error: '+e.message)}
 S.sound=was;$('#pdiag').textContent=info.join(' · ');setTimeout(()=>{$('#pdiag').textContent+=heard?' · Voice started OK':' · Voice did not start'},2000)};
-$('#psv').onclick=()=>{readV();S.name=$('#pn').value.trim().slice(0,12)||'Harper';S.brk=+$('#pb').value;S.sound=$('#ps').value=='1';save();showMap()};
+$('#pfs').onclick=async()=>{S.fam=$('#pf').value.trim();save();$('#psync').textContent=S.fam?'Syncing…':'Sync is off.';if(S.fam){await syncPull();await syncPush();$('#psync').textContent=syncMsg}};
+$('#psv').onclick=()=>{readV();S.fam=$('#pf').value.trim();S.name=$('#pn').value.trim().slice(0,12)||'Harper';S.nameSet=1;S.brk=+$('#pb').value;S.sound=$('#ps').value=='1';save();showMap()};
 let sure=false;$('#prs').onclick=()=>{if(!sure){sure=true;$('#prs').textContent='Tap again to erase all stars';return}S.best={};S.stickers=0;save();showMap()}}
 
 applySkin();
 home();
+if(S.fam)syncPull();
 }
 </script>
 </body>
