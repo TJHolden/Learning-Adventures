@@ -79,6 +79,12 @@ svg{display:block}
 @keyframes rwaveL{50%{transform:rotate(-40deg)}}@keyframes rwaveR{50%{transform:rotate(40deg)}}@keyframes rblink{50%{fill:#ff5252}}
 #app>*{animation:scrin .22s ease-out}@keyframes scrin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#app>*{animation:none}}
+@media (orientation:landscape) and (max-height:620px){
+.twrap{height:76vh;width:min(100%,60vh);margin:0 auto}
+.rwrap{height:70vh;width:100%}
+.dwrap{height:58vh;width:min(100%,64vh)}
+.dpad{max-width:min(100%,90vh);margin:8px auto 0}.dpad .btn{min-height:54px}
+.twrap+p{display:none}}
 </style>
 </head>
 <body>
@@ -789,6 +795,7 @@ function magic(fi,on){scrollTo(0,0);view='magic';playing=false;$('#back').hidden
 
 const TLAB=[...AZ,...Array.from({length:30},(_,i)=>String(i+1))];
 const TCOL=['#e8467c','#f5b700','#1e88e5','#43a047','#8e24aa','#fb8c00','#00897b','#e53935'];
+let onFit=null;window.addEventListener('resize',()=>{clearTimeout(window.__rf);window.__rf=setTimeout(()=>{if(onFit)try{onFit()}catch(e){}},120)});
 function towerMenu(){scrollTo(0,0);view='gmenu';playing=false;hush();$('#back').hidden=false;$('#ttl').textContent='Block tower';
  const best=(S.gm&&S.gm.tower)||0;
  app.innerHTML=`<div class="hero">${OWL}<div class="bub">${best?`Your highest tower is ${best} blocks! Can you go higher?`:'Tap to drop each block. Build the tallest tower you can!'}</div></div>
@@ -800,7 +807,7 @@ function tower(){scrollTo(0,0);view='tower';playing=true;hush();$('#ttl').textCo
  app.innerHTML=`<div class="twrap"><canvas id="tc"></canvas><div class="thud"><span id="th">0</span><span id="tl">❤️❤️❤️</span></div><div id="tmsg" class="tmsg"></div></div><p style="text-align:center;margin:8px 0 0;font-size:16px;opacity:.75">Tap anywhere to drop the block</p>`;
  const cv=$('#tc'),cx=cv.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2);
  const Wd=360,BH=46,BW=150;let Hh=600;
- function fit(){const r=cv.getBoundingClientRect();Hh=Wd*r.height/r.width;cv.width=r.width*dpr;cv.height=r.height*dpr}fit();
+ function fit(){const r=cv.getBoundingClientRect();if(!r.width)return;Hh=Wd*r.height/r.width;cv.width=r.width*dpr;cv.height=r.height*dpr}fit();onFit=fit;
  const ground=40;let stack=[{x:(Wd-BW)/2,lab:null,c:'#8d6e63'}],cur=null,fall=null,lost=[],lives=3,camY=0,over=false,t0=performance.now(),parts=[];
  const STARS=Array.from({length:70},()=>[Math.random()*Wd,Math.random()*1400+700,Math.random()*1.6+.6]);
  function spawn(){const n=stack.length-1;cur={x:0,dir:1,sp:1.6+Math.min(n,30)*.09,lab:TLAB[n%TLAB.length],c:TCOL[n%TCOL.length]}}
@@ -857,7 +864,7 @@ function runMenu(){scrollTo(0,0);view='gmenu';playing=false;hush();$('#back').hi
 function runGame(lv){scrollTo(0,0);view='run';playing=true;hush();const word=RUNW[lv].toUpperCase(),th=RTH[lv%RTH.length];$('#ttl').textContent='Level '+(lv+1);
  app.innerHTML=`<div class="twrap rwrap"><canvas id="rc"></canvas><div class="rhud"><span class="rw">${[...word].map((c,i)=>`<i data-i="${i}">${c}</i>`).join('')}</span><span id="rs">⭐ 0</span></div><div id="tmsg" class="tmsg"></div></div><p style="text-align:center;margin:8px 0 0;font-size:16px;opacity:.75">Tap anywhere to jump. Tap again in the air to jump higher!</p>`;
  const cv=$('#rc'),cx=cv.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2),VH=320;let VW=360;
- const r0=cv.getBoundingClientRect();VW=VH*r0.width/r0.height;cv.width=r0.width*dpr;cv.height=r0.height*dpr;const sc=r0.width*dpr/VW;
+ let sc=1;const fit=()=>{const r0=cv.getBoundingClientRect();if(!r0.width)return;VW=VH*r0.width/r0.height;cv.width=r0.width*dpr;cv.height=r0.height*dpr;sc=r0.width*dpr/VW};fit();onFit=fit;
  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(OWL.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" '));
  const GY=260,LEN=2600+lv*350,sp=2.4+Math.min(lv,8)*.15;let seed=lv*977+13;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
  const obs=[],coins=[],boxes=[],plats=[],lets=[];
@@ -910,8 +917,8 @@ function dashMenu(){scrollTo(0,0);view='gmenu';playing=false;hush();$('#back').h
 function dash(lv){scrollTo(0,0);view='dash';playing=true;hush();$('#ttl').textContent='Level '+(lv+1);
  app.innerHTML=`<div class="twrap dwrap"><canvas id="dc"></canvas><div class="rhud"><span id="dg" class="dgoal"></span><span id="rs">⭐ 0</span></div><div class="dlife" id="dh"></div><div id="tmsg" class="tmsg"></div></div>
  <div class="dpad"><button class="btn alt" id="dL" aria-label="Left"><i class="ti ti-arrow-left" aria-hidden="true"></i></button><button class="btn" id="dJ" aria-label="Jump"><i class="ti ti-arrow-up" aria-hidden="true"></i>Jump</button><button class="btn alt" id="dR" aria-label="Right"><i class="ti ti-arrow-right" aria-hidden="true"></i></button></div>`;
- const cv=$('#dc'),cx=cv.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2),r0=cv.getBoundingClientRect();cv.width=r0.width*dpr;cv.height=r0.height*dpr;
- const VW=360,VH=360*r0.height/r0.width,sc=cv.width/VW,HZ=VH*.36,GY=VH*.9;
+ const cv=$('#dc'),cx=cv.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2);
+ const VW=360;let VH=480,sc=1,HZ=0,GY=0;const fit=()=>{const r0=cv.getBoundingClientRect();if(!r0.width)return;cv.width=r0.width*dpr;cv.height=r0.height*dpr;VH=360*r0.height/r0.width;sc=cv.width/VW;HZ=VH*.36;GY=VH*.9};fit();onFit=fit;
  const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(OWL.replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" '));
  const low=lv>=5,pool=AZ.slice(0,Math.min(26,6+lv*3)),GOAL=4+lv,speed=.55+lv*.04;
  let things=[],dist=0,next=30,lane=1,lx=1,jz=0,jv=0,coins=0,gates=0,lives=3,hurt=0,over=false,last=performance.now(),target=null,gateWait=0,parts=[];
@@ -1007,7 +1014,7 @@ function gamesHub(){scrollTo(0,0);view='games';playing=false;hush();$('#back').h
  app.innerHTML=`<div class="hero">${OWL}<div class="bub">Pick a game!</div></div>${budRow()}<div class="wgrid"><button class="wcard pc" data-p="tower"><div class="wsc" style="background:#29b6f6;display:grid;place-items:center;aspect-ratio:2"><svg viewBox="0 0 160 80" width="80%" aria-hidden="true"><rect x="50" y="56" width="60" height="18" rx="4" fill="#e8467c"/><rect x="58" y="37" width="60" height="18" rx="4" fill="#fdd835"/><rect x="46" y="18" width="60" height="18" rx="4" fill="#43a047"/><text x="80" y="70" font-size="15" font-family="Fredoka" font-weight="600" fill="#fff" text-anchor="middle">A</text><text x="88" y="51" font-size="15" font-family="Fredoka" font-weight="600" fill="#fff" text-anchor="middle">B</text><text x="76" y="32" font-size="15" font-family="Fredoka" font-weight="600" fill="#fff" text-anchor="middle">C</text><path d="M130 10l3 6 6 3-6 3-3 6-3-6-6-3 6-3z" fill="#fff"/></svg></div><div class="wtx"><b>Block tower</b><small>Stack ABC blocks up to the moon</small></div></button><button class="wcard pc" data-p="run"><div class="wsc" style="background:#ff7043;display:grid;place-items:center;aspect-ratio:2"><svg viewBox="0 0 160 80" width="80%" aria-hidden="true"><rect x="0" y="62" width="160" height="18" fill="#7cb342"/><rect x="96" y="22" width="22" height="22" rx="4" fill="#fdd835"/><text x="107" y="39" font-size="16" font-family="Fredoka" font-weight="600" fill="#fff" text-anchor="middle">?</text><circle cx="140" cy="40" r="11" fill="#fff" stroke="#e8467c" stroke-width="3"/><text x="140" y="45" font-size="14" font-family="Fredoka" font-weight="600" fill="#e8467c" text-anchor="middle">A</text><circle cx="48" cy="44" r="14" fill="#8d6e63"/><circle cx="43" cy="40" r="4" fill="#fff"/><circle cx="53" cy="40" r="4" fill="#fff"/><path d="M20 40h-10M22 48h-12" stroke="#fff" stroke-width="3" stroke-linecap="round"/><rect x="70" y="50" width="14" height="12" rx="3" fill="#6d4c41"/></svg></div><div class="wtx"><b>Buddy run</b><small>Jump, collect letters, spell words</small></div></button><button class="wcard pc" data-p="dash"><div class="wsc" style="background:#2e7d32;display:grid;place-items:center;aspect-ratio:2"><svg viewBox="0 0 160 80" width="80%" aria-hidden="true"><path d="M62 16h36l40 64H22z" fill="#d7a86e"/><path d="M74 16 58 80M86 16l16 64" stroke="#fff" stroke-width="2" opacity=".5"/><circle cx="20" cy="30" r="18" fill="#2e7d32"/><circle cx="140" cy="30" r="18" fill="#2e7d32"/><path d="M68 40V24a12 12 0 0 1 24 0v16" stroke="#8d6e63" stroke-width="4" fill="none"/><circle cx="80" cy="25" r="8" fill="#fff"/><text x="80" y="29" font-size="11" font-family="Fredoka" font-weight="600" fill="#e8467c" text-anchor="middle">B</text><rect x="66" y="58" width="28" height="9" rx="4" fill="#6d4c41"/></svg></div><div class="wtx"><b>Jungle dash</b><small>Swipe paths, find the letter</small></div></button><button class="wcard pc" data-p="robot"><div class="wsc" style="background:#5c6bc0;display:grid;place-items:center;aspect-ratio:2"><svg viewBox="0 0 160 80" width="80%" aria-hidden="true"><path d="M80 8v8" stroke="#546e7a" stroke-width="3"/><circle cx="80" cy="7" r="4" fill="#ffeb3b"/><rect x="62" y="16" width="36" height="26" rx="6" fill="#90caf9"/><circle cx="72" cy="28" r="4" fill="#fff"/><circle cx="88" cy="28" r="4" fill="#fff"/><rect x="58" y="44" width="44" height="28" rx="6" fill="#e53935"/><rect x="40" y="50" width="16" height="6" rx="3" fill="#cfd8dc"/><rect x="104" y="50" width="16" height="6" rx="3" fill="#cfd8dc"/><path d="M126 20l10 10M136 20l-10 10" stroke="#fdd835" stroke-width="4" stroke-linecap="round"/><path d="M20 60l14-14 6 6-14 14z" fill="#ffb74d"/></svg></div><div class="wtx"><b>Robot workshop</b><small>Count, match and build a dancing robot</small></div></button></div>`;
  say('Pick a game!');budWire(gamesHub);
  app.querySelectorAll('.pc').forEach(b=>b.onclick=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}sfx('tap');({tower:towerMenu,run:runMenu,dash:dashMenu,robot:robotMenu})[b.dataset.p]()})}
-function home(){scrollTo(0,0);view='home';playing=false;hush();$('#back').hidden=true;$('#ttl').textContent='Learning Adventures';hdr();
+function home(){onFit=null;scrollTo(0,0);view='home';playing=false;hush();$('#back').hidden=true;$('#ttl').textContent='Learning Adventures';hdr();
 const was=S.skin;const cards=SKINS.map(([k,t])=>{const d=doneIn(k),T=TOT(),bud=BUD[k];return`<button class="wcard" data-k="${k}" aria-label="${t} with ${bud.full}"><div class="wsc">${SCENE[k].replace('class="bg"','class="bg" style="position:absolute;inset:0;width:100%;height:100%"')}<div class="wbud">${(BUDSVG[k]||OWLBASE).replace('class="owl"','')}</div>${d>=T?`<div class="wmed">${MEDAL}</div>`:''}</div><div class="wtx"><b>${t}</b><small>with ${esc(bud.full)}</small><div class="prog" style="height:10px;margin-top:6px"><i style="width:${Math.round(d/T*100)}%"></i></div></div></button>`}).join('');
 const badges=SKINS.filter(([k])=>doneIn(k)>=TOT()).length;
 app.innerHTML=`<h2 style="margin:4px 0 12px;font-size:26px;line-height:1.15;font-weight:600;text-align:center">Where do you want to go today?</h2><div class="wgrid">${cards}</div>
